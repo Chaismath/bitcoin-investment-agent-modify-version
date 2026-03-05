@@ -405,17 +405,25 @@ class ModelTrainer:
         """Load pre-trained models"""
         import tensorflow as tf
         try:
+            loaded_any = False
+            
             # Load LSTM model
             lstm_path = os.path.join(self.models_dir, 'lstm_model.h5')
             if os.path.exists(lstm_path):
                 self.lstm_model = tf.keras.models.load_model(lstm_path)
                 logger.info("LSTM model loaded")
+                loaded_any = True
+            else:
+                self.lstm_model = None
             
             # Load XGBoost model
             xgb_path = os.path.join(self.models_dir, 'xgboost_model.joblib')
             if os.path.exists(xgb_path):
                 self.xgb_model = joblib.load(xgb_path)
                 logger.info("XGBoost model loaded")
+                loaded_any = True
+            else:
+                self.xgb_model = None
             
             # Load scalers
             y_scaler_path = os.path.join(self.models_dir, 'y_scaler.joblib')
@@ -428,7 +436,7 @@ class ModelTrainer:
                 self.scaler = joblib.load(feature_scaler_path)
                 logger.info("Feature scaler loaded")
             
-            return True
+            return loaded_any
             
         except Exception as e:
             logger.error(f"Error loading models: {e}")

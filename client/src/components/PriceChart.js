@@ -15,7 +15,7 @@ import { fetchChartData } from '../store/slices/bitcoinSlice';
 
 const PriceChart = () => {
   const dispatch = useDispatch();
-  const { chartData, chartDataLoading, chartDataError, selectedCurrency, selectedTimeframe } = useSelector(state => state.bitcoin);
+  const { chartData, chartDataLoading, chartDataError, selectedCurrency, selectedCoin, selectedTimeframe } = useSelector(state => state.bitcoin);
   const [showIndicators, setShowIndicators] = useState({
     sma50: true,
     sma200: true,
@@ -24,8 +24,12 @@ const PriceChart = () => {
   });
 
   useEffect(() => {
-    dispatch(fetchChartData({ days: selectedTimeframe.replace('d', ''), currency: selectedCurrency }));
-  }, [dispatch, selectedCurrency, selectedTimeframe]);
+    dispatch(fetchChartData({
+      days: selectedTimeframe.replace('d', ''),
+      currency: selectedCurrency,
+      coin: selectedCoin
+    }));
+  }, [dispatch, selectedCurrency, selectedCoin, selectedTimeframe]);
 
   const formatPrice = (value) => {
     return new Intl.NumberFormat('en-US', {
@@ -91,7 +95,7 @@ const PriceChart = () => {
   return (
     <div className="bg-white rounded-lg shadow-lg p-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Bitcoin Price Chart</h2>
+        <h2 className="text-2xl font-bold text-gray-800 capitalize">{selectedCoin} Price Chart</h2>
         <div className="flex space-x-4">
           <label className="flex items-center">
             <input

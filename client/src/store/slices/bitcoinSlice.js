@@ -6,11 +6,9 @@ const API_BASE_URL = 'http://localhost:5000/api';
 // Async thunks for API calls
 export const fetchChartData = createAsyncThunk(
   'bitcoin/fetchChartData',
-  async ({ days, currency }, { rejectWithValue }) => {
+  async ({ days = '30', currency = 'USD', coin = 'bitcoin' }, { rejectWithValue }) => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/bitcoin/chart_data`, {
-        params: { days, currency }
-      });
+      const response = await axios.get(`${API_BASE_URL}/bitcoin/chart_data?days=${days}&currency=${currency}&coin=${coin}`);
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.error || 'Failed to fetch chart data');
@@ -20,11 +18,9 @@ export const fetchChartData = createAsyncThunk(
 
 export const fetchMarketSummary = createAsyncThunk(
   'bitcoin/fetchMarketSummary',
-  async (currency, { rejectWithValue }) => {
+  async ({ currency = 'USD', coin = 'bitcoin' }, { rejectWithValue }) => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/bitcoin/market_summary`, {
-        params: { currency }
-      });
+      const response = await axios.get(`${API_BASE_URL}/bitcoin/market_summary?currency=${currency}&coin=${coin}`);
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.error || 'Failed to fetch market summary');
@@ -70,12 +66,13 @@ export const fetchMacroIndicators = createAsyncThunk(
 
 export const generatePrediction = createAsyncThunk(
   'bitcoin/generatePrediction',
-  async ({ investmentAmount, daysAhead, currency }, { rejectWithValue }) => {
+  async ({ investment_amount, days_ahead, currency = 'USD', coin = 'bitcoin' }, { rejectWithValue }) => {
     try {
       const response = await axios.post(`${API_BASE_URL}/bitcoin/predict`, {
-        investment_amount: investmentAmount,
-        days_ahead: daysAhead,
-        currency: currency
+        investment_amount,
+        days_ahead,
+        currency,
+        coin
       });
       return response.data;
     } catch (error) {
@@ -89,37 +86,38 @@ const initialState = {
   chartData: [],
   chartDataLoading: false,
   chartDataError: null,
-  
+
   // Market summary
   marketSummary: null,
   marketSummaryLoading: false,
   marketSummaryError: null,
-  
+
   // Technical indicators
   technicalIndicators: null,
   technicalIndicatorsLoading: false,
   technicalIndicatorsError: null,
-  
+
   // On-chain metrics
   onchainMetrics: null,
   onchainMetricsLoading: false,
   onchainMetricsError: null,
-  
+
   // Macro indicators
   macroIndicators: null,
   macroIndicatorsLoading: false,
   macroIndicatorsError: null,
-  
+
   // Predictions
   prediction: null,
   predictionLoading: false,
   predictionError: null,
-  
+
   // UI state
   selectedTimeframe: '30d',
   selectedInvestmentAmount: 1000,
   selectedDaysAhead: 30,
   selectedCurrency: 'USD',
+  selectedCoin: 'bitcoin',
 };
 
 const bitcoinSlice = createSlice({
@@ -137,6 +135,24 @@ const bitcoinSlice = createSlice({
     },
     setSelectedCurrency: (state, action) => {
       state.selectedCurrency = action.payload;
+    },
+    setSelectedCoin: (state, action) => {
+      state.selectedCoin = action.payload;
+    },
+    updateLivePrice: (state, action) => {
+      if (state.marketSummary) {
+        state.marketSummary = {
+          ...state.marketSummary,
+          ...action.payload,
+          isLive: true
+        };
+      } else {
+        state.marketSummary = {
+          ...action.payload,
+          success: true,
+          isLive: true
+        };
+      }
     },
     clearPrediction: (state) => {
       state.prediction = null;
@@ -166,7 +182,7 @@ const bitcoinSlice = createSlice({
         state.chartDataLoading = false;
         state.chartDataError = action.payload;
       });
-    
+
     // Market summary
     builder
       .addCase(fetchMarketSummary.pending, (state) => {
@@ -181,7 +197,7 @@ const bitcoinSlice = createSlice({
         state.marketSummaryLoading = false;
         state.marketSummaryError = action.payload;
       });
-    
+
     // Technical indicators
     builder
       .addCase(fetchTechnicalIndicators.pending, (state) => {
@@ -196,7 +212,7 @@ const bitcoinSlice = createSlice({
         state.technicalIndicatorsLoading = false;
         state.technicalIndicatorsError = action.payload;
       });
-    
+
     // On-chain metrics
     builder
       .addCase(fetchOnchainMetrics.pending, (state) => {
@@ -211,7 +227,7 @@ const bitcoinSlice = createSlice({
         state.onchainMetricsLoading = false;
         state.onchainMetricsError = action.payload;
       });
-    
+
     // Macro indicators
     builder
       .addCase(fetchMacroIndicators.pending, (state) => {
@@ -226,7 +242,7 @@ const bitcoinSlice = createSlice({
         state.macroIndicatorsLoading = false;
         state.macroIndicatorsError = action.payload;
       });
-    
+
     // Predictions
     builder
       .addCase(generatePrediction.pending, (state) => {
@@ -249,6 +265,8 @@ export const {
   setSelectedInvestmentAmount,
   setSelectedDaysAhead,
   setSelectedCurrency,
+  setSelectedCoin,
+  updateLivePrice,
   clearPrediction,
   clearErrors
 } = bitcoinSlice.actions;
